@@ -113,7 +113,7 @@ export async function beginPairing(
       return {
         error: link.agentConfigured
           ? link.error
-          : 'The WhatsApp agent is not running for this deployment yet, so there is nothing to hold the connection. It is a small service that runs once and then serves every pairing — setup takes about two minutes. See relay/HOSTING.md in the repository.',
+          : 'The WhatsApp agent is not running for this deployment yet, so there is nothing to hold the connection. Live pairing is unavailable right now.',
       };
     }
 

@@ -571,9 +571,7 @@ export function WhatsappPersonal({
           There used to be an "Advanced: run the agent yourself" block here with a
           shell command in it. It was the only way out of a stuck pairing, which
           made a terminal step load-bearing for an ordinary user — exactly what
-          this flow exists to remove. The hosted agent is now the only path; the
-          command lives in relay/HOSTING.md for anyone self-hosting, where nobody
-          can click it by accident.
+          this flow exists to remove. The hosted agent is now the only path.
         */}
       </div>
     );

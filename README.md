@@ -6,10 +6,9 @@
 
 **Your conversations. Your intelligence. Your AI.**
 
-A personal conversation-intelligence platform that learns how *you* write, remembers what
-matters, and drafts replies in your own voice through your own AI provider key.
+A personal conversation-intelligence platform that learns how *you* write, remembers what matters, and drafts replies in your own voice — through your own AI provider key.
 
-[**Live app**](https://nexora-zeta-red.vercel.app) · [Features](#what-it-actually-does) · [Architecture](#architecture) · [Setup](#getting-started) · [Tests](#testing) · [Report a bug](../../issues)
+[**Live app**](https://nexora-zeta-red.vercel.app) · [What it does](#what-it-does) · [How it works](#how-it-works) · [Privacy](#privacy--guardrails) · [FAQ](#faq) · [Tech](#tech)
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
@@ -27,190 +26,127 @@ matters, and drafts replies in your own voice through your own AI provider key.
   <sub>The landing page — dark-first with the iridescent fluid hero artwork</sub>
 </p>
 
-## What it actually does
+## What is NEXORA?
 
-| Capability | How it works | Provider |
-|---|---|---|
-| **Import WhatsApp exports** | Parses iOS/Android `.txt` exports with a single-pass parser. Handles 36k-message files, system banners, multi-line bodies, bidi text, and an owner whose display name is an invisible codepoint. Reports exactly what was parsed before anything is written. | built-in |
-| **Learn your writing style** | Derives tone, formality, emoji rate and openers from the messages you have actually sent. | your key |
-| **Remember what matters** | Extracts durable facts (dates, people, preferences, commitments) with a confidence score and a provenance label. Every memory is editable and deletable. | your key |
-| **Search by meaning** | Every message is embedded into a vector; retrieval is cosine similarity over pgvector with an HNSW index. "The place with the squeaky camera" finds the chat without a keyword match. | your key |
-| **Draft replies** | Generates from the real conversation plus your style profile. Nothing is sent without you reading it. | your key |
-| **Away mode** | Holds replies inside a window and a rule set; you approve or discard each one from a queue. | your key |
-| **Live personal WhatsApp** | Links your own number as a linked device — no exports. Messages arrive as they are sent; NEXORA can answer in your voice. Groups are stored, never auto-answered. | your machine |
+NEXORA is a personal conversation-intelligence platform for your own WhatsApp chats. Import a chat export and it learns how you write, remembers facts that matter, lets you search conversations by meaning, and drafts replies in your own voice.
 
-> **No simulated data anywhere.** Every number on screen comes from a row in your database or a
-> live API response. When a feature cannot run — no key configured, relay not running — the UI
-> says so instead of showing a plausible fake.
+You can use it with exported chats only, or link your own WhatsApp number as a linked device for live messages. Either way, **you bring your own AI provider key** — NEXORA never bundles one.
 
----
+> **No simulated data anywhere.** Every number on screen comes from a row in your database or a live API response. When a feature cannot run — no key configured, relay not running — the UI says so instead of showing a plausible fake.
 
-## Architecture
+## What it does
 
-```
-Browser ──► Next.js App Router (RSC + Server Actions)
-                │
-                ├─► Supabase Auth ................. SSR cookies via @supabase/ssr
-                ├─► Postgres 17 ................... RLS on all 15 tables
-                │     └─ pgvector + HNSW ......... semantic search
-                └─► Provider adapter ............. OpenAI / Anthropic / Google / OpenAI-compatible
-                      └─ your key, AES-256-GCM at rest, server-only master key
-```
+- **Import WhatsApp exports** — parses iOS and Android `.txt` exports in one pass. It handles large archives, system banners, multi-line messages, bidi text and display names that are invisible characters. You see exactly what was parsed before anything is written.
+- **Learn your writing style** — works out your tone, formality, emoji rate and openers from the messages you have actually sent, not from a generic prompt.
+- **Remember what matters** — extracts durable facts such as dates, people, preferences and commitments, each with a confidence score and a provenance label. Every memory can be edited or deleted.
+- **Search by meaning** — every message is embedded into a vector and stored in pgvector with an HNSW index. Search for "the place with the squeaky camera" and find the conversation without matching a keyword.
+- **Draft replies** — writes suggestions from the real conversation plus your style profile, in more than one tone. Nothing is sent until you read it.
+- **Away mode** — holds replies inside a time window and rule set; you approve or discard each one from a queue.
+- **Live personal WhatsApp** — links your own number as a linked device so messages arrive as they are sent. Groups are stored, never auto-answered.
 
-**Design decisions worth knowing**
+## Live personal WhatsApp
 
-- **Your key stays yours.** Credentials are encrypted with AES-256-GCM before they touch the
-  database and are never returned to the browser. Every provider call happens server-side.
-- **The import is stateless.** The two-step wizard re-sends the file on confirm rather than
-  holding a server-side draft, because on serverless each request can land on a different
-  instance. Parsing 1.8 MB costs ~0.5 s.
-- **`(conversation_id, message_hash)` is unique.** Re-importing the same export is safe: it
-  adds new messages and reports the rest as duplicates instead of erroring.
-- **Errors stay local.** `app/error.tsx` keeps the shell and offers recovery, so one failing
-  query cannot replace the whole application with a crash screen.
+The optional live mode links your number through an always-on agent, the same mechanism as WhatsApp Web's linked devices. Pairing happens entirely in the app: open **Integrations → Personal WhatsApp**, enter your number, acknowledge the risks, and enter the code shown in NEXORA on your phone.
 
----
+| | |
+|---|---|
+| **Reads** | Messages sent to you and from you while it is running |
+| **Sends** | AI replies and anything you approve in NEXORA |
+| **Never reads** | History from before you linked (import a `.txt` export for that), encrypted backups, your password or 2FA |
+| **Never sends** | Auto-replies in group chats — groups are stored, never answered |
+| **Stores** | Your WhatsApp session stays on the agent host, not on a shared server |
 
-## Getting started
+Auto-reply is off until you switch it on and works in one-to-one chats only. Guard rails are enforced server-side: one reply per incoming message, stands down if you already replied from your phone, hourly rate limits, a short delay before sending, blocks commitments/OTPs/passwords, pauses itself after repeated send failures, and an **Ask me before sending** mode that holds drafts for approval.
 
-```bash
-git clone https://github.com/waraadil/NEXORA.git
-cd NEXORA
-npm install
-cp .env.example .env.local     # fill in the values below
-npm run dev                    # http://localhost:3000
-```
+> ⚠️ Automating a personal WhatsApp account breaks WhatsApp's Terms of Service and can get the number permanently banned. NEXORA requires explicit consent and warns before pairing. If you need WhatsApp connectivity without that risk, the built-in **WhatsApp Business Cloud API** path is official and cannot touch your personal number.
 
-**Environment**
+## How it works
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public anon key (RLS enforces access) |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | Server-only; bypasses RLS for admin operations |
-| `NEXORA_ENCRYPTION_KEY` | yes | 64 hex chars — AES-256-GCM master key |
-| `NEXT_PUBLIC_APP_URL` | prod | Absolute URL used for OAuth redirects |
-| `NEXORA_AGENT_URL` | WhatsApp | Public URL of your hosted agent |
-| `NEXORA_AGENT_SECRET` | WhatsApp | Shared secret; same value on both sides |
+1. **Import** a WhatsApp `.txt` export, or connect your number for live messages.
+2. **Confirm** which messages are yours so style profiles and memories are attributed correctly.
+3. **Explore** a contact: writing style, conversation summary, topics, plans, open threads and evidence-backed memories.
+4. **Ask** for a reply draft or turn on Away mode. Suggestions stay in your workspace until you copy or approve them.
+5. **Search** across your chat history by meaning, without needing the exact words.
 
-Generate a key with `openssl rand -hex 32`.
+## Privacy & guardrails
 
-### Live WhatsApp (optional)
-
-NEXORA links a personal number through an always-on agent, the same mechanism as
-WhatsApp Web's linked devices. It holds the WhatsApp session and talks to NEXORA
-over outbound HTTPS only, so it needs no public address, no open port and no
-firewall rule.
-
-Pairing happens entirely in **Integrations → Personal WhatsApp**: type your
-number, acknowledge the risks, and press *Create pairing code*. The code appears
-on the page — you type it into WhatsApp. Nothing to install, nothing to run in a
-terminal, no shell command anywhere.
-
-Deployment is one blueprint: [`render.yaml`](render.yaml) at the repository root
-creates the service and its persistent disk on Render. See
-[`relay/HOSTING.md`](relay/HOSTING.md) for the walk-through or a systemd unit for
-your own VPS. The app then needs two variables — `NEXORA_AGENT_URL` and
-`NEXORA_AGENT_SECRET`.
-
-> ⚠️ Automating a personal WhatsApp account breaks WhatsApp's Terms of Service
-> and can get the number permanently banned. The app requires explicit consent
-> and warns before pairing. See [`relay/README.md`](relay/README.md). The
-> official Business Cloud API path is built in and carries no such risk.
-
----
-
-## Testing
-
-The suites run against a real Supabase project and a real provider key — there are no mocks.
-
-```bash
-npx tsc --noEmit                        # types
-npm run build                           # production build
-
-npx tsx scripts/test-parser.ts          # 21 checks — WhatsApp parser
-node scripts/test-column-lockdown.mjs   #  8 checks — RLS + encryption at rest
-node scripts/test-semantic.mjs          # 10 checks — pgvector retrieval
-node scripts/test-auth-e2e.mjs          # 27 checks — auth flows end to end
-node scripts/test-auth-pages.mjs        # 17 checks — auth page behaviour
-node scripts/test-ui.mjs                # 27 checks — layout, a11y, theme, mobile
-node scripts/test-provider-live.mjs     # 21 checks — live provider calls
-node scripts/test-relay.mjs             # 46 checks — relay HTTP path (+2 agent skips)
-node scripts/test-agent-loop.mjs        # 19 checks — the hosted agent contract
-node scripts/test-agent-resume.mjs      # 16 checks — resume after a diskless restart
-node scripts/test-relay-binary.mjs      #  4 checks — the shipped agent vs real WhatsApp
-node scripts/test-agent.mjs             #  9 checks — the whole flow in a real browser
-```
-
-Point any browser suite at a running server with `NEXORA_BASE=http://127.0.0.1:3100`.
-
-`test-relay.mjs` pairs a throwaway account through the UI, asserts that a real
-pairing code renders **in the page** and that no shell command is shown, pushes
-messages over the real HTTP API, checks attribution and dedupe, generates an
-actual AI reply, holds it at the approval gate, releases it, delivers it, and
-revokes access. `test-agent-loop.mjs` drives the agent's own endpoints in the
-agent's order and asserts the durable token upgrade, a live AI reply round trip,
-and that a revoke is distinguishable from a bad token.
-`test-relay-binary.mjs` drives the shipped agent against real WhatsApp and
-asserts a live pairing code is issued, then that the UI stays honest until the
-code is typed on the phone. `test-agent.mjs` is the browser end-to-end: login,
-consent, code in the page, no shell command anywhere. `test-agent-resume.mjs`
-erases the agent's directory and proves the link comes back from the app alone —
-the property that lets the agent run on a host with no disk.
-
-`test-relay.mjs` covers the relay *HTTP* path, which must run against a server
-with **no** agent attached; it refuses to run otherwise (an agent claims approved
-replies on its own poll loop, which is correct behaviour and would make the
-relay-side assertions unreachable).
-
-**Current status (local, 2026-11-12): 168 checks passing, 0 failing** — relay 46
-(+2 agent-only skips), agent end-to-end 9, agent loop 19, resume 16, parser 21,
-lockdown 8, binary 4, semantic 10, UI 28, auth-pages 17. `test-relay.mjs` and
-`test-agent-resume.mjs` need a server; `test-agent.mjs` and
-`test-relay-binary.mjs` also need an agent process.
-
----
-
-## Project layout
-
-```
-relay/                          live WhatsApp relay — linked device, runs on your machine
-src/
-├── app/
-│   ├── (auth)/                 sign-in, sign-up, forgot-password, OAuth callback
-│   ├── api/whatsapp/           Cloud API webhook + relay endpoints
-│   ├── conversations/          list, transcript, import wizard
-│   ├── contacts/ memory/ away/ assistant/ settings/ integrations/
-│   ├── error.tsx               per-route boundary — failures stay local
-│   └── global-error.tsx        last-resort boundary with an escape hatch
-├── components/
-│   ├── app-shell.tsx           glass sidebar, mobile top bar and bottom nav
-│   └── ui/                     buttons, cards, fields, badges
-├── lib/
-│   ├── whatsapp/parser.ts      the export parser, with a regression suite
-│   ├── whatsapp/relay-sync.ts  attribution + dedupe for live messages
-│   ├── whatsapp/auto-reply.ts  the reply brain and every guard rail around it
-│   ├── text/names.ts           blank/invisible display-name handling
-│   ├── ai/                     provider adapters + prompt construction
-│   └── supabase/               server, client and admin clients
-└── middleware.ts               route protection and onboarding gate
-```
-
----
+- **Your key stays yours.** AI provider credentials are encrypted with AES-256-GCM before they touch the database and are never returned to the browser. Every provider call happens server-side.
+- **Account isolation.** Postgres Row Level Security is enabled on every table, so one account cannot read another account's contacts, messages or memories.
+- **Safe re-imports.** Re-importing the same export is safe: `(conversation_id, message_hash)` is unique, so new messages are added and duplicates are reported instead of erroring.
+- **Explicit consent for live mode.** Personal WhatsApp linking requires ticking the risk acknowledgement. You can disconnect at any time, and group chats are never auto-answered.
+- **Honest UI.** If a feature cannot run, NEXORA explains what is missing instead of showing fake demo data.
 
 ## Design
 
 Dark-first, built around iridescent fluid artwork, glass panels and editorial type.
 
-- **Surface language** — near-black ink (`#050208`) with violet light pooling under the fold;
-  panels are hairline-rimmed glass that pick up the glow behind them.
+- **Surface language** — near-black ink (`#050208`) with violet light pooling under the fold; panels are hairline-rimmed glass that pick up the glow behind them.
 - **Type** — Sora for display and oversized section numerals, Inter for body.
-- **Motion** — slow drift and breathe on the artwork, a marquee for the trust strip. Every
-  animation is disabled under `prefers-reduced-motion`.
-- **Light mode is a full citizen** — the toggle is three-state (light / dark / system), and dark
-  is the default for visitors who have not chosen.
+- **Motion** — slow drift and breathe on the artwork, a marquee for the trust strip. Every animation is disabled under `prefers-reduced-motion`.
+- **Light mode is a full citizen** — the toggle is three-state (light / dark / system), and dark is the default for visitors who have not chosen.
 
----
+## FAQ
+
+<details>
+<summary><b>Do I need my own AI key?</b></summary>
+
+Yes. NEXORA does not include an AI key. Importing and parsing work without one, while style learning, memories, semantic search and reply drafting use the provider key you connect.
+
+</details>
+
+<details>
+<summary><b>Which AI providers can I use?</b></summary>
+
+NEXORA works with OpenAI, Anthropic, Google and any OpenAI-compatible provider. Keys are encrypted at rest and only used from the server.
+
+</details>
+
+<details>
+<summary><b>Does NEXORA send messages automatically?</b></summary>
+
+Reply drafts never send on their own — they wait for you to read or copy them. Live WhatsApp auto-reply is off by default, only works in one-to-one chats, and can be set to ask for your approval before sending.
+
+</details>
+
+<details>
+<summary><b>Can I use it without linking my WhatsApp?</b></summary>
+
+Yes. You can import exported chat files and use the full analysis and drafting workspace without connecting a number.
+
+</details>
+
+<details>
+<summary><b>What happens in group chats?</b></summary>
+
+In live mode, group messages are stored but never auto-answered.
+
+</details>
+
+<details>
+<summary><b>Is connecting my number safe?</b></summary>
+
+Linking a personal number uses an unofficial automation path that can breach WhatsApp's terms and risk a ban — NEXORA shows that warning and requires consent before pairing. The official WhatsApp Business Cloud API path is also built in and carries no such risk.
+
+</details>
+
+<details>
+<summary><b>Is my data private?</b></summary>
+
+Your messages and memories live in Postgres behind Row Level Security, scoped to your account. Provider keys are encrypted with AES-256-GCM before storage and are never returned to the browser.
+
+</details>
+
+## Tech
+
+| Layer      | Choice                                                                 |
+| ---------- | ---------------------------------------------------------------------- |
+| Framework  | Next.js 16 (App Router, RSC + Server Actions), React 19, TypeScript    |
+| Styling    | Tailwind CSS 4                                                         |
+| Auth + DB  | Supabase Auth, Postgres 17 with Row Level Security                     |
+| Search     | pgvector with an HNSW index                                            |
+| AI         | OpenAI, Anthropic, Google and OpenAI-compatible adapters — your key    |
+| Live mode  | Companion WhatsApp linked-device agent, talking outbound over HTTPS    |
+| Design     | Custom glass UI, light/dark/system theme, reduced-motion support       |
 
 ## License
 
