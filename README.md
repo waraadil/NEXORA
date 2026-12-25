@@ -13,7 +13,9 @@ matters, and drafts replies in your own voice — through your own AI provider k
 
 </div>
 
----
+<p align="center">
+  <img src="docs/landing.webp" alt="NEXORA landing page" width="820" />
+</p>
 
 ## What it actually does
 
