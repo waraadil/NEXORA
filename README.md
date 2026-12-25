@@ -1,20 +1,30 @@
 <div align="center">
 
+<img src="docs/banner.svg" alt="NEXORA — your conversations, your intelligence, your AI" width="900" />
+
 # NEXORA
 
 **Your conversations. Your intelligence. Your AI.**
 
 A personal conversation-intelligence platform that learns how *you* write, remembers what
-matters, and drafts replies in your own voice — through your own AI provider key.
+matters, and drafts replies in your own voice through your own AI provider key.
 
-[**Live app**](https://nexora-zeta-red.vercel.app) · [Report a bug](../../issues) · [Request a feature](../../issues)
+[**Live app**](https://nexora-zeta-red.vercel.app) · [Features](#what-it-actually-does) · [Architecture](#architecture) · [Setup](#getting-started) · [Tests](#testing) · [Report a bug](../../issues)
 
-<sub>Next.js 16 · React 19 · TypeScript · Supabase Postgres + pgvector · Tailwind CSS 4</sub>
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![pgvector](https://img.shields.io/badge/pgvector-HNSW-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![License MIT](https://img.shields.io/badge/License-MIT-8b5cf6?style=for-the-badge&logo=opensourceinitiative&logoColor=white)
 
 </div>
 
 <p align="center">
   <img src="docs/landing.webp" alt="NEXORA landing page" width="820" />
+  <br />
+  <sub>The landing page — dark-first with the iridescent fluid hero artwork</sub>
 </p>
 
 ## What it actually does
@@ -204,4 +214,4 @@ Dark-first, built around iridescent fluid artwork, glass panels and editorial ty
 
 ## License
 
-Private. All rights reserved.
+MIT — see [LICENSE](LICENSE).
